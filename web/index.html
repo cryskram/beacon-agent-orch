@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Dashboard</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 24px; }
+.tile .num { font-size:28px; font-weight:700; line-height:1.2; }
+.tile .lbl { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+.tile .num.good { color:var(--up); }
+.tile .num.bad { color:var(--down); }
+.row { display:flex; gap:16px; flex-wrap:wrap; }
+.spark { display:block; }
+td.lat { white-space:nowrap; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:12px 0; }
+.form-grid label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:13px; }
+.push-url { margin-top:12px; padding:10px 12px; border:1px dashed var(--accent); border-radius:6px; word-break:break-all; }
+.actions { display:flex; gap:6px; flex-wrap:wrap; }
+.actions button { padding:4px 8px; font-size:12px; }
+@media (max-width:700px) { table .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<h1>Dashboard</h1>
+<p id="page-error" class="error" hidden></p>
+
+<section id="tiles" class="tiles" aria-live="polite">
+  <div class="card tile"><div class="num" id="t-monitors">…</div><div class="lbl">Monitors</div></div>
+  <div class="card tile"><div class="num good" id="t-up">…</div><div class="lbl">Up</div></div>
+  <div class="card tile"><div class="num bad" id="t-down">…</div><div class="lbl">Down</div></div>
+  <div class="card tile"><div class="num" id="t-incidents">…</div><div class="lbl">Open incidents</div></div>
+  <div class="card tile"><div class="num" id="t-uptime">…</div><div class="lbl">24h uptime</div></div>
+</section>
+<p id="tiles-status" class="muted">Loading summary…</p>
+
+<section class="card">
+<h2 style="margin-top:0">Monitors</h2>
+<p id="table-status" class="muted">Loading monitors…</p>
+<table id="monitors-table" hidden>
+<thead><tr>
+<th>Status</th><th>Name</th><th class="hide-sm">Type</th><th class="hide-sm">Target</th>
+<th>24h uptime</th><th class="hide-sm">Latency</th><th>Last checked</th><th>Actions</th>
+</tr></thead>
+<tbody id="monitors-body"></tbody>
+</table>
+</section>
+
+<section class="card" style="margin-top:24px">
+<h2 style="margin-top:0">Add monitor</h2>
+<form id="add-form">
+<div class="form-grid">
+<label>Name<input id="f-name" name="name" required maxlength="200" placeholder="Production site"></label>
+<label>Type<select id="f-type" name="type">
+<option value="http">http</option><option value="tcp">tcp</option><option value="dns">dns</option>
+<option value="ssl">ssl</option><option value="push">push</option>
+</select></label>
+<label>Target<input id="f-target" name="target" placeholder="https://example.com"></label>
+<label>Interval (s)<input id="f-interval" name="interval_s" type="number" min="10" value="60"></label>
+<label>Keyword (http only)<input id="f-keyword" name="keyword" placeholder="optional"></label>
+</div>
+<p class="muted" id="target-hint">http: full URL, e.g. https://example.com</p>
+<p id="form-error" class="error" hidden></p>
+<button type="submit">Add monitor</button>
+</form>
+<div id="push-result" class="push-url" hidden></div>
+</section>
+</main>
+<script type="module" src="/dashboard.js"></script>
+</body>
+</html>

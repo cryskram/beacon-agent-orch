@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Incidents</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+.filters { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+.filters .switch { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.filters .switch button { border:none; border-radius:0; background:transparent; color:var(--muted); padding:6px 14px; }
+.filters .switch button.active { background:var(--accent); color:#fff; }
+.filters select { min-width:180px; }
+.filters .spacer { flex:1; }
+.filters a.dl { color:var(--accent); text-decoration:none; font-size:13px; }
+.table-wrap { overflow-x:auto; }
+.state-open { /* down color via pill */ }
+.duration { font-variant-numeric:tabular-nums; }
+.ack { padding:4px 10px; font-size:12px; }
+.empty, .loading, .error { padding:12px 0; }
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<h1 style="margin:0 0 12px">Incidents</h1>
+<p id="page-error" class="error" hidden></p>
+<p id="page-loading" class="muted loading">Loading incidents…</p>
+
+<section id="incidents-card" class="card" hidden>
+  <div class="filters">
+    <div class="switch" role="tablist" aria-label="State filter">
+      <button data-state="open" class="active">Open</button>
+      <button data-state="resolved">Resolved</button>
+      <button data-state="all">All</button>
+    </div>
+    <select id="monitor-filter">
+      <option value="">All monitors</option>
+    </select>
+    <span class="spacer"></span>
+    <a class="dl" href="/api/export/incidents?format=csv" target="_blank" rel="noopener">Download CSV</a>
+  </div>
+  <div class="table-wrap">
+  <table id="incidents-table" hidden>
+    <thead><tr>
+      <th>State</th><th>Monitor</th><th>Started</th><th>Duration</th><th>Cause</th><th>Acknowledged</th><th></th>
+    </tr></thead>
+    <tbody id="incidents-body"></tbody>
+  </table>
+  </div>
+  <p id="incidents-empty" class="muted empty" hidden>No incidents.</p>
+  <p id="incidents-status" class="muted" hidden></p>
+</section>
+</main>
+<script type="module" src="/incidents.js"></script>
+</body>
+</html>

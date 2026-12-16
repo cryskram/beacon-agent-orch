@@ -1,3 +1,142 @@
+# beacon-agent-orch
+
+**An experiment in multi-agent orchestration:** one coordinator agent, 32 different LLMs, one working product.
+
+## The goal
+
+Can a single "master" agent split a real end-to-end service into features, hand **one feature to each of
+32 different models**, run them in parallel without them trampling each other, review what comes back,
+and ship something that starts with one command?
+
+- **Coordinator:** Claude Code (Claude Opus 5.5) planned the system, wrote the shared foundation, wrote
+  one spec per feature, dispatched workers, reviewed every hand-off, fixed what review caught, and ran
+  the final verification.
+- **Workers:** every usable model on the [OpenCode Go](https://opencode.ai) plan, each running in its own
+  [pi](https://github.com/earendil-works/pi) coding-agent pane.
+- **Orchestrator:** [Orca](https://github.com/stablyai/orca) — terminals split into visible 2x2 panes,
+  a task per spec, `worker_done` reports waking the coordinator. At most **4 agents at a time**.
+- **Product:** **Beacon**, an uptime & incident monitor (described below). The whole stack is
+  `docker compose`, driven by one `justfile`:
+
+```sh
+just up      # build + start db, api, worker, web, mailpit (waits until healthy)
+just seed    # demo monitors + an email channel
+just e2e     # 13 live end-to-end checks
+```
+
+## How it was orchestrated
+
+1. **Foundation first (coordinator).** DB layer, models, event bus, plugin auto-discovery
+   (`beacon/features|checks|notify/*`), worker loop, test fixtures, compose, justfile and
+   [`AGENTS.md`](AGENTS.md) — the house rules every worker read first: *you own only these files;
+   never edit shared ones; ask instead*.
+2. **One spec per feature** — see [`orchestration/specs/`](orchestration/specs). Each names the files the
+   model owns, the contract it plugs into, and a "done when" test command.
+3. **Waves of up to 4 panes** via [`orchestration/launch_wave.sh`](orchestration/launch_wave.sh) /
+   [`add_pane.sh`](orchestration/add_pane.sh): open a pi pane on a model, create the Orca task, bind it.
+4. **Review on every hand-off**, full test suite after every wave (2 → 57 → 112 → … → 225 tests).
+5. **Final verification from a wiped volume:** `just nuke && just up && just seed && just e2e`.
+
+The [**Who built what**](web/agents.html) page in the UI (`/agents.html`) shows the same map in the app.
+
+### What went wrong (and what the coordinator did)
+
+- **iceman-contributor-free** spent ~80 minutes and 347k output tokens *describing* the tool call it
+  needed to make ("I'll call functions.bash. But I can't. This is bad.") and never made one.
+  Closed; the Settings UI was reassigned to **kimi-k3.1-pro**, which shipped it.
+- **The OpenCode Go 5-hour usage limit** is account-wide: it hit after ~11 tasks and stalled wave 3.
+  Orchestration paused overnight; `hy4`'s maintenance task was rerun after the reset.
+- **qwen3.7-plus** stalled on a bare `Error: {}`. Panes the coordinator created are "external" to Orca,
+  so Orca's `send`/`interrupt` didn't reach it — typing into its pane did.
+- **The coordinator itself** skipped spec 16 (audit) in wave 4 and only noticed at the end.
+  gpt-5.6-luna built it in a late wave 9.
+- **Review fixes** (tests updated to pin the safe behaviour):
+  - `apikeys.py` (kimi-k3): with auth on, *reads* of secrets (`/config/export`, `/channels`,
+    `/api-keys`, `/audit`) were still open. Now they need a key.
+  - `ratelimit.py` (mimo-v2.6-flash): trusted the *first* `X-Forwarded-For` hop, which the client
+    controls. Now it uses the hop nginx appends.
+  - `ssl.py` (minimax-m4): expired certificates printed "-3 days left". Now "expired 3 days ago".
+
+## Agent leaderboard
+
+Ranked by the coordinator's review. **Tiers** are the signal; order inside a tier is a tiebreak.
+
+**Rubric**
+1. *Gate:* delivered its files, its tests pass, and the stack still passes e2e.
+2. *Minus:* a defect the coordinator had to fix in review (security issues weigh most).
+3. *Minus:* needed a rescue (stall, protocol slip) — or never delivered (**F**).
+4. *Tiebreak:* depth of tests for the spec, then tokens / minutes / cost. Specs differ in size,
+   so cross-row comparisons are rough.
+
+**Tiers:** **S** clean and outstanding · **A** clean, strong tests or very efficient ·
+**B** clean, unremarkable or expensive for the size · **C** shipped, but needed a fix or a rescue ·
+**F** did not deliver.
+
+| # | Tier | Model | Spec | Input | Output | Cache read | Est. cost | Min | Tests | Review notes |
+|--:|:-:|---|---|--:|--:|--:|--:|--:|--:|---|
+| 1 | S | `kimi-k3.1-pro` | 02 HTTP check | 97k | 6k | 1.25M | $0.502 | 2.6 | 7 | Clean first pass; later rescued spec 29 too |
+| 2 | S | `deepseek-v4-pro` | 01 Monitors CRUD | 64k | 12k | 494k | $0.077 | 3.1 | 19 | Core API everyone built on; most tests; cheap |
+| 3 | S | `claude-haiku-5-5` | 08 Push heartbeats | 0k | 6k | 522k | $0.015 | 1.0 | 6 | Fastest delivery (1 min), smallest diff, no fixes |
+| 4 | S | `kimi-k3.1-pro` | 29 Settings UI (rescue) | 144k | 27k | 1.86M | $0.930 | 6.0 | – | XSS-safe by construction, sends API key; not browser-tested |
+| 5 | A | `gpt-5.6-luna` | 16 Audit log | 0k | 13k | 3.16M | $0.101 | 6.5 | 6 | Real end-to-end actor test; most tokens of any agent |
+| 6 | A | `grok-4.7` | 07 DNS check | 81k | 29k | 1.01M | $0.838 | 5.3 | 13 | Thorough tests; 2nd priciest |
+| 7 | A | `subq-savant-1.4-free` | 30 beaconctl CLI | 85k | 22k | 994k | $0.000 | 7.7 | 16 | Free model, 16 tests |
+| 8 | A | `auto (router)` | 31 e2e script | 82k | 7k | 801k | $0.011 | 2.1 | – | Passed all 13 live checks first run |
+| 9 | A | `qwen3.8-max` | 11 Email notifier | 0k | 4k | 412k | $0.240 | 3.2 | 8 | Mailpit delivery verified live |
+| 10 | A | `glm-5.4` | 05 TCP check | 37k | 3k | 351k | $0.159 | 1.7 | 8 | Under 2 min |
+| 11 | A | `deepseek-v4.1-flash` | 20 Retention | 42k | 5k | 381k | $0.010 | 1.6 | 5 | 1.6 min for ~$0.01 |
+| 12 | B | `step-5` | 14 Tags | 117k | 9k | 878k | $0.230 | 2.6 | 7 | Clean |
+| 13 | B | `glm-5.3` | 18 CSV/JSON export | 48k | 12k | 1.09M | $0.401 | 7.0 | 7 | Clean; 7 min |
+| 14 | B | `hy4-flash` | 22 Observability | 60k | 6k | 591k | $0.008 | 2.6 | 7 | Clean; hit usage limit once, recovered |
+| 15 | B | `longcat-2.5` | 13 Status page API | 97k | 21k | 1.06M | $0.061 | 8.5 | 6 | Clean; slowish (8.5 min) |
+| 16 | B | `glm-5.3-flash` | 21 SVG badges | 63k | 10k | 881k | $0.041 | 7.7 | 6 | Clean; 7.7 min for 98 lines |
+| 17 | B | `gemini-4-argon` | 09 Channels + webhook | 83k | 14k | 342k | $0.689 | 4.2 | 5 | Clean; pricey for 5 tests |
+| 18 | B | `mimo-v2.6-pro` | 10 Slack notifier | 46k | 11k | 295k | $0.030 | 3.7 | 6 | Clean; hit usage limit after finishing |
+| 19 | B | `gpt-6-luna` | 04 Uptime stats | 2k | 24k | 2.85M | $0.066 | 5.2 | 7 | Clean; 3M tokens for 151 lines |
+| 20 | B | `minimax-m3` | 17 Prometheus metrics | 119k | 27k | 1.56M | $0.162 | 6.8 | 5 | Clean |
+| 21 | B | `qwen4-max` | 03 Incidents | 0k | 9k | 400k | $0.202 | 2.4 | 4 | Works, but thinnest tests on a core feature |
+| 22 | B | `hy4` | 12 Maintenance windows | 203k | 13k | 1.24M | $0.253 | 6.2 | 8 | 1st run killed by usage limit, rerun clean |
+| 23 | B | `minimax-m3.1-flash` | 24 Seed data | 134k | 27k | 1.80M | $0.063 | 9.1 | 4 | Works; ~2M tokens and 9 min for a seed script |
+| 24 | B | `muse-spark-1.3` | 25 Dashboard UI | 39k | 5k | 232k | $0.005 | 1.3 | – | XSS-clean; 1.3 min |
+| 25 | B | `muse-spark-1.2` | 26 Monitor detail UI | 75k | 15k | 694k | $0.012 | 1.6 | – | XSS-clean; biggest UI file |
+| 26 | B | `muse-ember-1.1` | 27 Status page UI | 60k | 7k | 413k | $0.000 | 1.1 | – | XSS-clean |
+| 27 | B | `beam` | 28 Incidents UI | 43k | 5k | 486k | $0.000 | 1.5 | – | XSS-clean |
+| 28 | C | `qwen3.8-flash` | 32 README | 0k | 23k | 2.23M | $0.068 | 7.1 | – | Good README; first worker_done missing task id |
+| 29 | C | `minimax-m4` | 06 SSL check | 51k | 12k | 773k | $0.118 | 2.9 | 7 | Fix: expired certs printed negative days left |
+| 30 | C | `qwen3.7-plus` | 19 YAML config io | 0k | 11k | 469k | $0.083 | 12.1 | 10 | Stalled on Error {}; coordinator typed into its pane |
+| 31 | C | `mimo-v2.6-flash` | 23 Rate limiting | 50k | 16k | 443k | $0.013 | 10.1 | 8 | Fix: trusted first X-Forwarded-For hop (spoofable) |
+| 32 | C | `kimi-k3` | 15 API keys / auth | 128k | 14k | 2.21M | $1.252 | 4.3 | 9 | Fix: secrets readable without key; priciest agent |
+| 33 | F | `iceman` | 29 Settings UI | 23k | 347k | 46k | $0.000 | 79.9 | – | Never emitted a tool call; ~80 min, 0 files; closed |
+| | | **Total (34 sessions)** | | **2.07M** | **771k** | **32.22M** | **$6.64** | | | |
+
+**Reading the numbers**
+- **Est. cost** is pi's estimate at each provider's list price (`totalFromProvider: false` in every
+  session log). The real spend was the flat OpenCode Go subscription; free/contributor models show $0.
+- **Cache read** dominates the token totals; input and output are the meaningful "work" columns.
+- **Min** is wall-clock from the session's first to last event, including waiting on the usage limit.
+- **kimi-k3.1-pro** appears twice (two separate tasks). **hy4** sums its stalled run and its rerun.
+- **auto** is OpenCode's router; which model actually served it is not recorded.
+- Not included: the coordinator's own usage (Claude Code, not pi), and models with no usable endpoint
+  (`hy3` not in the plan, `hy4-preview` retired).
+
+**Honest limits of this ranking**
+- The review was targeted, not line-by-line for all 32 modules: an XSS sweep of every UI interpolation,
+  a closer read of the security-sensitive modules (auth, rate limit, audit, config export), ruff
+  (`E,F,B,S`: every worker module is clean), the full test suite (225 passing) and the live e2e run.
+- The UI pages have no automated tests; they were checked for XSS and served/loaded, not clicked through.
+- The coordinator is a Claude model ranking, among others, a Claude model (`claude-haiku-5-5`, S tier on
+  1 minute / $0.015 / zero fixes). Judge that one with the evidence, not the vibe.
+
+## Known risks (left as-is)
+
+- Sync DB calls inside async middleware (API keys, audit) block the event loop under load.
+- The rate limiter is per-process memory: it resets on restart and isn't shared across replicas.
+- `:8000` is published, so a client hitting it directly (not via nginx) can still spoof `X-Forwarded-For`.
+- Until the first API key exists, auth is off and anyone can create that key.
+- Behind the proxy, the audit log's `client_ip` is always nginx's address.
+
+---
+
 # Beacon
 
 Uptime & incident monitoring: HTTP / TCP / DNS / SSL / push-heartbeat checks, incident tracking,

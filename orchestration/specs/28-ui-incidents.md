@@ -1,0 +1,7 @@
+Project: <repo> (Beacon uptime monitor). FIRST read AGENTS.md. Obey its hard rules (other agents edit this checkout in parallel).
+
+Your feature: **Incidents UI**. You own ONLY: web/incidents.html, web/incidents.js
+This is a UI page: plain HTML + ES module JS, no frameworks, no CDN, no build. Use /app.css (you may add a <style> block in your page for page-specific styles), <nav class="top"></nav> + <script src="/nav.js" defer></script>, and import { api, esc } from "/api.js". ALWAYS esc() any API data inserted as HTML. Read the backend modules you call in api/beacon/features/*.py to get exact request/response shapes (do not edit them). Handle loading, empty and error states. Make it look polished: dark theme from app.css, clear hierarchy, status colors via .pill.up/.down/.unknown. Verify every JS file parses as a module: `cp web/FILE.js /tmp/x.mjs && node --check /tmp/x.mjs` (also inline <script type=module> code); optionally serve with `python3 -m http.server -d web 8765` and `curl` the page.
+Table from GET /api/incidents (filters: open/resolved/all tabs, monitor select populated from GET /api/monitors, limit 100): state pill (open = down color, resolved = up color), monitor name (link to /monitor.html?id=), started (local time), duration (human "3h 12m"; live-ticking for open ones), cause, acknowledged; "Acknowledge" button for unacknowledged open incidents (POST /api/incidents/{id}/ack). "Download CSV" link to /api/export/incidents?format=csv. Auto refresh 15s.
+Deliverable: files + final report.
+Placement: this machine (local), the user named it.

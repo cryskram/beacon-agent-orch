@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Monitor</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+.m-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+.m-head h1 { margin:0; font-size:22px; }
+.m-meta { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); font-size:13px; }
+.m-meta code { color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:1px 6px; word-break:break-all; }
+.header-card { margin-bottom:20px; }
+.header-card .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.switch { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.switch button { border:none; border-radius:0; background:transparent; color:var(--muted); padding:6px 14px; }
+.switch button.active { background:var(--accent); color:#fff; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin:12px 0 16px; }
+.tile { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+.tile .num { font-size:20px; font-weight:700; }
+.tile .lbl { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+.chart-wrap { overflow-x:auto; }
+.chart-wrap svg { width:100%; height:auto; display:block; }
+.bar-strip { display:flex; gap:2px; height:22px; margin-top:8px; }
+.bar-strip div { flex:1; border-radius:2px; min-width:2px; }
+.bar-up { background:var(--up); }
+.bar-down { background:var(--down); }
+.bar-empty { background:var(--line); }
+.chip { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border:1px solid var(--line); border-radius:99px; padding:2px 8px; font-size:13px; }
+.chip button { background:none; border:none; color:var(--muted); cursor:pointer; padding:0 2px; font-size:14px; }
+.tag-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.badge-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+.badge-row img { height:20px; }
+.badge-row code { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:12px; word-break:break-all; flex:1; min-width:200px; }
+.push-box { background:var(--bg); border:1px dashed var(--accent); border-radius:6px; padding:12px; word-break:break-all; margin-top:8px; }
+.push-box code { font-size:13px; }
+.inline-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:12px; }
+.inline-form label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:13px; }
+.inline-form input, .inline-form select { width:100%; }
+@media (max-width:600px){ .m-head h1{font-size:18px} }
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<a href="/" class="muted" style="text-decoration:none">← Dashboard</a>
+<p id="page-error" class="error" hidden></p>
+<p id="page-loading" class="muted">Loading monitor…</p>
+
+<!-- Header -->
+<section id="header-card" class="card header-card" hidden>
+  <div class="m-head">
+    <h1 id="m-name">—</h1>
+    <span id="m-pill" class="pill unknown">unknown</span>
+  </div>
+  <div class="m-meta" id="m-meta"></div>
+  <div class="actions">
+    <button id="btn-pause" class="secondary">Pause</button>
+    <button id="btn-edit" class="secondary">Edit</button>
+    <a id="link-back" href="/" class="muted" style="align-self:center;text-decoration:none;font-size:13px">Back to list</a>
+  </div>
+  <form id="edit-form" hidden>
+    <div class="inline-form">
+      <label>Name<input id="e-name" required maxlength="200"></label>
+      <label>Type<select id="e-type"><option value="http">http</option><option value="tcp">tcp</option><option value="dns">dns</option><option value="ssl">ssl</option><option value="push">push</option></select></label>
+      <label>Target<input id="e-target" placeholder="https://example.com"></label>
+      <label>Interval (s)<input id="e-interval" type="number" min="10"></label>
+      <label>Timeout (s)<input id="e-timeout" type="number" min="1" max="60" step="0.5"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button type="submit">Save</button>
+      <button type="button" id="btn-cancel" class="secondary">Cancel</button>
+    </div>
+    <p id="edit-error" class="error" hidden></p>
+  </form>
+  <p id="edit-ok" class="muted" hidden>Saved.</p>
+</section>
+
+<!-- Push -->
+<section id="push-card" class="card" hidden>
+  <h3 style="margin:0 0 6px">Push heartbeat</h3>
+  <p class="muted" style="margin:0">Send a request to this URL on each successful run. The monitor goes <b>down</b> if no heartbeat arrives within interval + grace.</p>
+  <div class="push-box">
+    <div><span class="muted">Push URL:</span><br><code id="push-url"></code> <button id="btn-copy-push" class="secondary" style="padding:2px 6px;font-size:12px">Copy</button></div>
+    <div style="margin-top:8px"><span class="muted">Example:</span><br><code id="push-curl"></code></div>
+  </div>
+</section>
+
+<!-- Stats + window -->
+<section id="stats-card" class="card" hidden>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+    <h3 style="margin:0">Stats</h3>
+    <div class="switch" role="tablist" aria-label="Time window">
+      <button data-win="24h" class="active">24h</button>
+      <button data-win="7d">7d</button>
+      <button data-win="30d">30d</button>
+    </div>
+  </div>
+  <p id="stats-status" class="muted">Loading…</p>
+  <div id="stats-tiles" class="tiles" hidden>
+    <div class="tile"><div class="num" id="s-uptime">—</div><div class="lbl">Uptime</div></div>
+    <div class="tile"><div class="num" id="s-checks">—</div><div class="lbl">Checks</div></div>
+    <div class="tile"><div class="num" id="s-avg">—</div><div class="lbl">Avg latency</div></div>
+    <div class="tile"><div class="num" id="s-p50">—</div><div class="lbl">p50</div></div>
+    <div class="tile"><div class="num" id="s-p95">—</div><div class="lbl">p95</div></div>
+    <div class="tile"><div class="num" id="s-p99">—</div><div class="lbl">p99</div></div>
+  </div>
+  <div id="charts-area" hidden>
+    <h4 style="margin:12px 0 6px">Latency (ms)</h4>
+    <div class="chart-wrap" id="latency-chart"></div>
+    <h4 style="margin:12px 0 6px">Uptime per bucket</h4>
+    <div id="uptime-strip" class="bar-strip"></div>
+    <p id="chart-empty" class="muted" hidden>No data for this window.</p>
+  </div>
+</section>
+
+<!-- Tags -->
+<section id="tags-card" class="card" hidden>
+  <h3 style="margin:0 0 6px">Tags</h3>
+  <div id="tags-list" class="tag-row"></div>
+  <p id="tags-empty" class="muted" hidden>No tags yet.</p>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <input id="tag-input" placeholder="new tag (a-z, 0-9, _ -)" maxlength="50" style="flex:1;max-width:240px">
+    <button id="btn-add-tag" class="secondary">Add</button>
+    <button id="btn-save-tags" class="secondary">Save</button>
+  </div>
+  <p id="tags-error" class="error" hidden></p>
+  <p id="tags-ok" class="muted" hidden>Saved.</p>
+</section>
+
+<!-- Badge -->
+<section id="badge-card" class="card" hidden>
+  <h3 style="margin:0 0 6px">Badge</h3>
+  <p class="muted" style="margin:0">Embed uptime in your README.</p>
+  <div class="badge-row">
+    <img id="badge-img" alt="uptime badge">
+    <code id="badge-md"></code>
+    <button id="btn-copy-badge" class="secondary">Copy</button>
+  </div>
+</section>
+
+<!-- Recent checks -->
+<section id="results-card" class="card" hidden>
+  <h3 style="margin:0 0 6px">Recent checks <span id="results-count" class="muted" style="font-weight:400;font-size:13px"></span></h3>
+  <p id="results-status" class="muted">Loading…</p>
+  <div style="overflow-x:auto">
+  <table id="results-table" hidden>
+    <thead><tr><th>Status</th><th>Time</th><th>Latency</th><th>Code</th><th>Error</th></tr></thead>
+    <tbody id="results-body"></tbody>
+  </table>
+  </div>
+  <p id="results-empty" class="muted" hidden>No checks yet.</p>
+</section>
+
+<!-- Incidents -->
+<section id="incidents-card" class="card" hidden>
+  <h3 style="margin:0 0 6px">Incidents</h3>
+  <p id="incidents-status" class="muted">Loading…</p>
+  <div style="overflow-x:auto">
+  <table id="incidents-table" hidden>
+    <thead><tr><th>ID</th><th>Started</th><th>Resolved</th><th>Cause</th><th>Status</th></tr></thead>
+    <tbody id="incidents-body"></tbody>
+  </table>
+  </div>
+  <p id="incidents-empty" class="muted" hidden>No incidents for this monitor.</p>
+</section>
+
+</main>
+<script type="module" src="/monitor.js"></script>
+</body>
+</html>

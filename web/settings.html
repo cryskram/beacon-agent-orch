@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Settings</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+[hidden] { display:none !important; }
+.page-head { margin-bottom:22px; }
+.eyebrow { margin:0 0 6px; color:var(--accent); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+.page-head h1 { margin:0; font-size:28px; letter-spacing:-.5px; }
+.page-head p:last-child { margin:6px 0 0; color:var(--muted); }
+.settings-grid { display:grid; gap:18px; }
+.feature { padding:0; overflow:hidden; }
+.section-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:20px 22px 16px; }
+.section-head h2 { margin:0; font-size:18px; }
+.section-head p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+.feature-content { padding:0 22px 22px; }
+.feature-state { margin:0; padding:0 22px 22px; }
+.notice { margin:0 0 18px; padding:11px 14px; border:1px solid var(--line); border-radius:8px; }
+.notice.success { color:var(--up); border-color:color-mix(in srgb, var(--up) 40%, var(--line)); background:color-mix(in srgb, var(--up) 8%, var(--panel)); }
+.notice.error { color:var(--down); border-color:color-mix(in srgb, var(--down) 40%, var(--line)); background:color-mix(in srgb, var(--down) 8%, var(--panel)); }
+.subsection { padding:16px; margin-bottom:16px; border:1px solid var(--line); border-radius:8px; background:color-mix(in srgb, var(--bg) 55%, var(--panel)); }
+.subsection h3 { margin:0 0 4px; font-size:14px; }
+.subsection > p { margin:0 0 14px; color:var(--muted); font-size:13px; }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+.form-grid .wide { grid-column:1 / -1; }
+label.field { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:12px; }
+input, select, textarea { width:100%; min-height:36px; }
+textarea { resize:vertical; min-height:220px; padding:10px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; font:12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline:2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset:1px; }
+.inline-form { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+.inline-form .field { flex:1 1 240px; }
+.form-actions, .item-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+button.small { min-height:30px; padding:4px 9px; font-size:12px; }
+button.danger { color:var(--down); background:transparent; border-color:color-mix(in srgb, var(--down) 45%, var(--line)); }
+button:disabled, input:disabled { cursor:not-allowed; opacity:.55; }
+.item-list { display:grid; gap:10px; }
+.item { padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.item-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.item-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-weight:650; }
+.item-meta { margin:5px 0 0; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.item-actions { justify-content:flex-end; }
+.empty { margin:0; padding:18px; color:var(--muted); text-align:center; border:1px dashed var(--line); border-radius:8px; }
+.key-reveal { margin-bottom:16px; padding:14px; border:1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius:8px; background:color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.key-reveal strong { display:block; margin-bottom:7px; }
+.key-line { display:flex; align-items:center; gap:10px; }
+.key-line code { flex:1; color:var(--accent); overflow-wrap:anywhere; }
+.hint { color:var(--muted); font-size:12px; }
+.deliveries { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.delivery { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:start; padding:8px 0; border-bottom:1px solid var(--line); font-size:12px; }
+.delivery:last-child { border-bottom:0; }
+.delivery .error-text { grid-column:2 / -1; color:var(--down); overflow-wrap:anywhere; }
+.toggle { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; white-space:nowrap; }
+.toggle input { width:auto; min-height:0; margin:0; accent-color:var(--accent); }
+.toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; padding:14px 16px; border:1px solid var(--line); border-radius:8px; }
+.toolbar p { margin:0; color:var(--muted); }
+.result-box { margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:8px; }
+.result-box h3 { margin:0 0 10px; font-size:14px; }
+.result-group { display:grid; grid-template-columns:90px 70px 1fr; gap:8px; padding:5px 0; font-size:12px; }
+.result-group .resource { color:var(--muted); text-transform:capitalize; }
+.result-names { overflow-wrap:anywhere; }
+.stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+.stat { padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.stat-value { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.stat-label { margin-top:3px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media (max-width:760px) {
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .item-head, .toolbar { flex-direction:column; }
+  .item-actions { justify-content:flex-start; }
+  .delivery { grid-template-columns:auto 1fr; }
+  .delivery > :last-child { grid-column:2; }
+}
+@media (max-width:520px) {
+  main { padding:0 16px; }
+  .section-head, .feature-content { padding-left:16px; padding-right:16px; }
+  .form-grid { grid-template-columns:1fr; }
+  .form-grid .wide { grid-column:auto; }
+  .result-group { grid-template-columns:70px 60px 1fr; }
+}
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<header class="page-head">
+  <p class="eyebrow">Workspace preferences</p>
+  <h1>Settings</h1>
+  <p>Manage access, alerts, maintenance, configuration, and data retention.</p>
+</header>
+<p id="action-status" class="notice" role="status" aria-live="polite" hidden></p>
+
+<div class="settings-grid">
+<section id="api-keys-section" class="card feature">
+  <header class="section-head"><div><h2>API keys</h2><p>Authenticate this browser and manage keys used by API clients.</p></div></header>
+  <div class="feature-content" hidden>
+    <div class="subsection">
+      <h3>This browser</h3>
+      <p id="local-key-description">The saved key is sent as X-API-Key with every API request.</p>
+      <form id="local-key-form" class="inline-form">
+        <label class="field"><span>API key</span><input id="local-key-input" type="password" autocomplete="off" placeholder="Paste an API key"></label>
+        <div class="form-actions"><button type="submit">Save key</button><button id="clear-local-key" class="secondary" type="button">Clear</button></div>
+      </form>
+    </div>
+    <div id="new-key" class="key-reveal" hidden>
+      <strong>Copy this key now. It will not be shown again.</strong>
+      <div class="key-line"><code id="new-key-value"></code><button id="copy-new-key" class="small secondary" type="button">Copy</button></div>
+    </div>
+    <form id="api-key-form" class="inline-form" style="margin-bottom:16px">
+      <label class="field"><span>New key name</span><input id="api-key-name" required maxlength="200" placeholder="Deployment automation"></label>
+      <button type="submit">Create key</button>
+    </form>
+    <div id="api-key-list" class="item-list"></div>
+  </div>
+  <p class="feature-state muted">Loading API keys…</p>
+</section>
+
+<section id="channels-section" class="card feature">
+  <header class="section-head"><div><h2>Notification channels</h2><p>Choose where Beacon sends incident alerts and test each destination.</p></div></header>
+  <div class="feature-content" hidden>
+    <form id="channel-form" class="subsection">
+      <h3>Add a channel</h3>
+      <p>Disabled channels keep their configuration but do not receive alerts.</p>
+      <div class="form-grid">
+        <label class="field"><span>Name</span><input id="channel-name" required maxlength="200" placeholder="On-call alerts"></label>
+        <label class="field"><span>Type</span><select id="channel-type"><option value="webhook">Webhook</option><option value="slack">Slack</option><option value="email">Email</option></select></label>
+      </div>
+      <div class="form-grid channel-config" data-channel-type="webhook">
+        <label class="field"><span>Webhook URL</span><input id="webhook-url" type="url" placeholder="https://example.com/hooks/beacon"></label>
+        <label class="field"><span>Secret (optional)</span><input id="webhook-secret" type="password" autocomplete="off" placeholder="Signing secret"></label>
+      </div>
+      <div class="form-grid channel-config" data-channel-type="slack" hidden>
+        <label class="field wide"><span>Slack webhook URL</span><input id="slack-webhook-url" type="url" placeholder="https://hooks.slack.com/services/…"></label>
+      </div>
+      <div class="form-grid channel-config" data-channel-type="email" hidden>
+        <label class="field wide"><span>Recipient email</span><input id="email-to" type="email" placeholder="oncall@example.com"></label>
+      </div>
+      <button type="submit">Add channel</button>
+    </form>
+    <div id="channel-list" class="item-list"></div>
+  </div>
+  <p class="feature-state muted">Loading notification channels…</p>
+</section>
+
+<section id="maintenance-section" class="card feature">
+  <header class="section-head"><div><h2>Maintenance windows</h2><p>Suppress notifications during planned work without pausing checks.</p></div></header>
+  <div class="feature-content" hidden>
+    <form id="maintenance-form" class="subsection">
+      <h3>Schedule maintenance</h3>
+      <p>Times are entered in your local timezone and stored in UTC.</p>
+      <div class="form-grid">
+        <label class="field wide"><span>Monitor</span><select id="maintenance-monitor"><option value="">All monitors</option></select></label>
+        <label class="field"><span>Starts</span><input id="maintenance-starts" type="datetime-local" required></label>
+        <label class="field"><span>Ends</span><input id="maintenance-ends" type="datetime-local" required></label>
+        <label class="field wide"><span>Reason (optional)</span><input id="maintenance-reason" maxlength="300" placeholder="Database upgrade"></label>
+      </div>
+      <button type="submit">Schedule window</button>
+    </form>
+    <div id="maintenance-list" class="item-list"></div>
+  </div>
+  <p class="feature-state muted">Loading maintenance windows…</p>
+</section>
+
+<section id="config-section" class="card feature">
+  <header class="section-head"><div><h2>Config as code</h2><p>Export monitors and channels, or reconcile them from YAML.</p></div></header>
+  <div class="feature-content" hidden>
+    <div class="toolbar"><p>Download the current monitor and notification channel configuration.</p><button id="export-config" class="secondary" type="button">Export YAML</button></div>
+    <form id="config-form">
+      <label class="field" for="config-yaml"><span>Import YAML</span></label>
+      <textarea id="config-yaml" required spellcheck="false" placeholder="monitors: []&#10;channels: []"></textarea>
+      <p class="hint">Dry run previews changes without writing them. Apply creates or updates matching names; it does not prune other resources.</p>
+      <div class="form-actions"><button id="dry-run-config" class="secondary" type="submit">Dry run</button><button id="apply-config" type="submit">Apply</button></div>
+    </form>
+    <div id="config-result" class="result-box" aria-live="polite" hidden></div>
+  </div>
+  <p class="feature-state muted">Checking configuration API…</p>
+</section>
+
+<section id="retention-section" class="card feature">
+  <header class="section-head"><div><h2>Retention</h2><p>Automatic cleanup keeps check history and resolved incidents bounded.</p></div></header>
+  <div class="feature-content" hidden>
+    <div id="retention-stats" class="stat-grid"></div>
+    <div class="toolbar"><p>Run the same cleanup now. Only records older than the retention limits are deleted.</p><button id="run-retention" type="button">Run now</button></div>
+  </div>
+  <p class="feature-state muted">Loading retention settings…</p>
+</section>
+</div>
+</main>
+<script type="module" src="/settings.js"></script>
+</body>
+</html>

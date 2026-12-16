@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Who built what</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+.wave td { background:var(--bg); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+td code { font-size:12px; color:var(--muted); }
+td.model { font-family:ui-monospace, monospace; white-space:nowrap; }
+.table-wrap { overflow-x:auto; }
+.notes li { margin-bottom:6px; }
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<h1 style="margin:0 0 4px">Who built what</h1>
+<p class="muted" style="margin:0 0 16px">Beacon was built by 32 opencode-go models, each running in its own <code>pi</code> pane under Orca, at most 4 at a time.
+A coordinator agent wrote the foundation (DB, models, event bus, plugin loader, worker loop, compose, justfile), and reviewed and verified every module.</p>
+
+<section class="card table-wrap">
+<table>
+<thead><tr><th>#</th><th>Feature</th><th>Model</th><th>Main files</th><th>Result</th></tr></thead>
+<tbody>
+<tr class="wave"><td colspan="5">Wave 1 — core</td></tr>
+<tr><td>01</td><td>Monitors CRUD</td><td class="model">deepseek-v4-pro</td><td><code>features/monitors.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>02</td><td>HTTP check</td><td class="model">kimi-k3.1-pro</td><td><code>checks/http.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>03</td><td>Incidents</td><td class="model">qwen4-max</td><td><code>features/incidents.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>04</td><td>Uptime stats</td><td class="model">gpt-6-luna</td><td><code>features/stats.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr class="wave"><td colspan="5">Wave 2 — checks</td></tr>
+<tr><td>05</td><td>TCP check</td><td class="model">glm-5.4</td><td><code>checks/tcp.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>06</td><td>SSL expiry check</td><td class="model">minimax-m4</td><td><code>checks/ssl.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>07</td><td>DNS check</td><td class="model">grok-4.7</td><td><code>checks/dns.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>08</td><td>Push / heartbeat monitors</td><td class="model">claude-haiku-5-5</td><td><code>features/push.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr class="wave"><td colspan="5">Wave 3 — notifications</td></tr>
+<tr><td>09</td><td>Notification channels + webhook</td><td class="model">gemini-4-argon</td><td><code>features/notifications.py</code>, <code>notify/webhook.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>10</td><td>Slack notifier</td><td class="model">mimo-v2.6-pro</td><td><code>notify/slack.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>11</td><td>Email notifier</td><td class="model">qwen3.8-max</td><td><code>notify/email.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>12</td><td>Maintenance windows</td><td class="model">hy4</td><td><code>features/maintenance.py</code></td><td><span class="pill up">done</span> <span class="muted">(rerun after usage limit)</span></td></tr>
+<tr class="wave"><td colspan="5">Waves 4–5 — platform</td></tr>
+<tr><td>13</td><td>Public status page API</td><td class="model">longcat-2.5</td><td><code>features/statuspage.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>14</td><td>Tags</td><td class="model">step-5</td><td><code>features/tags.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>15</td><td>API keys / auth</td><td class="model">kimi-k3</td><td><code>features/apikeys.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>16</td><td>Audit log</td><td class="model">gpt-5.6-luna</td><td><code>features/audit.py</code></td><td><span class="pill up">done</span> <span class="muted">(late, wave 9)</span></td></tr>
+<tr><td>17</td><td>Prometheus metrics</td><td class="model">minimax-m3</td><td><code>features/metrics.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>18</td><td>CSV/JSON export</td><td class="model">glm-5.3</td><td><code>features/export.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>19</td><td>YAML config import/export</td><td class="model">qwen3.7-plus</td><td><code>features/configio.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>20</td><td>Data retention</td><td class="model">deepseek-v4.1-flash</td><td><code>features/retention.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr class="wave"><td colspan="5">Wave 6 — ops</td></tr>
+<tr><td>21</td><td>Uptime badges (SVG)</td><td class="model">glm-5.3-flash</td><td><code>features/badges.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>22</td><td>Observability (readyz, logs)</td><td class="model">hy4-flash</td><td><code>features/observability.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>23</td><td>Rate limiting</td><td class="model">mimo-v2.6-flash</td><td><code>features/ratelimit.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>24</td><td>Seed data</td><td class="model">minimax-m3.1-flash</td><td><code>scripts/seed.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr class="wave"><td colspan="5">Waves 7–8 — UI &amp; tooling</td></tr>
+<tr><td>25</td><td>Dashboard UI</td><td class="model">muse-spark-1.3-contributor</td><td><code>web/index.html</code>, <code>dashboard.js</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>26</td><td>Monitor detail UI</td><td class="model">muse-spark-1.2-contributor</td><td><code>web/monitor.html</code>, <code>monitor.js</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>27</td><td>Status page UI</td><td class="model">muse-ember-1.1-free</td><td><code>web/status.html</code>, <code>status.js</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>28</td><td>Incidents UI</td><td class="model">beam-contributor</td><td><code>web/incidents.html</code>, <code>incidents.js</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td rowspan="2">29</td><td rowspan="2">Settings UI</td><td class="model">iceman-contributor-free</td><td class="muted">nothing written</td><td><span class="pill down">failed</span></td></tr>
+<tr><td class="model">kimi-k3.1-pro</td><td><code>web/settings.html</code>, <code>settings.js</code></td><td><span class="pill up">done</span> <span class="muted">(reassigned)</span></td></tr>
+<tr><td>30</td><td>beaconctl CLI</td><td class="model">subq-savant-1.4-free</td><td><code>scripts/beaconctl.py</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>31</td><td>End-to-end test script</td><td class="model">auto</td><td><code>scripts/e2e.sh</code></td><td><span class="pill up">done</span></td></tr>
+<tr><td>32</td><td>README</td><td class="model">qwen3.8-flash</td><td><code>README.md</code></td><td><span class="pill up">done</span></td></tr>
+<tr class="wave"><td colspan="5">Wave 9 — this page</td></tr>
+<tr><td>—</td><td>Who built what</td><td class="model">claude-opus-5-5 (coordinator)</td><td><code>web/agents.html</code></td><td><span class="pill up">done</span></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="card" style="margin-top:16px">
+<h2 style="margin:0 0 8px;font-size:16px">Notes from the coordinator</h2>
+<ul class="notes muted" style="margin:0;padding-left:18px">
+<li><b>iceman-contributor-free</b> spent ~347k tokens explaining that it needed to call a tool, and never called one. Closed and reassigned.</li>
+<li><b>qwen3.7-plus</b> stalled on <code>Error: {}</code> and only finished after the coordinator typed into its pane.</li>
+<li><b>hy4</b> hit the OpenCode Go 5-hour usage limit mid-task and was rerun after the reset.</li>
+<li>Review fixes by the coordinator: sensitive reads need a key when auth is on, rate limiter uses the proxy-appended <code>X-Forwarded-For</code> hop, SSL check says "expired N days ago".</li>
+<li>Not in the Go plan or retired: hy3, hy4-preview.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

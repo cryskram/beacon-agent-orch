@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — Service Status</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/nav.js" defer></script>
+<style>
+.banner { border-radius:10px; padding:22px 20px; border:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
+.banner h1 { margin:0; font-size:24px; }
+.banner .sub { margin:4px 0 0; }
+.banner.operational { background:color-mix(in srgb, var(--up) 14%, var(--panel)); border-color:color-mix(in srgb, var(--up) 45%, var(--line)); }
+.banner.operational h1 { color:var(--up); }
+.banner.degraded { background:color-mix(in srgb, var(--warn) 14%, var(--panel)); border-color:color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.banner.degraded h1 { color:var(--warn); }
+.banner.major_outage { background:color-mix(in srgb, var(--down) 14%, var(--panel)); border-color:color-mix(in srgb, var(--down) 50%, var(--line)); }
+.banner.major_outage h1 { color:var(--down); }
+.banner.unknown { background:var(--panel); }
+.banner.unknown h1 { color:var(--muted); }
+.updated { font-size:13px; color:var(--muted); text-align:right; }
+.section-title { margin:28px 0 10px; font-size:16px; }
+.monitor { padding:14px 16px; margin-bottom:10px; }
+.monitor-top { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.monitor-name { font-weight:600; font-size:15px; margin-right:auto; overflow-wrap:anywhere; }
+.tag-maintenance { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; background:color-mix(in srgb, var(--warn) 20%, transparent); color:var(--warn); }
+.uptime90 { font-size:13px; color:var(--muted); white-space:nowrap; }
+.uptime90 b { color:var(--text); font-weight:600; }
+.bar-strip { display:flex; gap:2px; height:26px; margin-top:10px; }
+.bar-strip .bar { flex:1 1 0; min-width:0; border-radius:2px; }
+.bar-good { background:var(--up); }
+.bar-ok { background:color-mix(in srgb, var(--up) 55%, var(--panel)); }
+.bar-warn { background:var(--warn); }
+.bar-bad { background:var(--down); }
+.bar-none { background:var(--line); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--muted); margin-top:8px; }
+.legend .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.incident { padding:12px 16px; margin-bottom:8px; }
+.incident-top { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; }
+.incident-name { font-weight:600; }
+.incident-meta { color:var(--muted); font-size:13px; }
+@media (max-width:600px) {
+  .banner h1 { font-size:20px; }
+  .updated { text-align:left; }
+  .bar-strip { gap:1px; height:22px; }
+  .monitor-name { margin-right:0; flex-basis:100%; }
+}
+</style>
+</head>
+<body>
+<nav class="top"></nav>
+<main>
+<section id="banner" class="banner unknown" aria-live="polite">
+  <div>
+    <h1 id="banner-title">Checking status…</h1>
+    <p id="banner-sub" class="sub muted">Loading the latest service status.</p>
+  </div>
+  <p class="updated" id="updated-at"></p>
+</section>
+
+<p id="page-error" class="error" hidden style="margin-top:12px"></p>
+<p id="page-loading" class="muted" style="margin-top:16px">Loading status…</p>
+
+<section id="monitors-section" hidden>
+  <h2 class="section-title">Services</h2>
+  <div id="monitors-list"></div>
+  <p id="monitors-empty" class="muted" hidden>No services are being monitored right now.</p>
+  <div class="legend" aria-hidden="true">
+    <span><span class="sw bar-good"></span>&ge;99.9%</span>
+    <span><span class="sw bar-ok"></span>&ge;99%</span>
+    <span><span class="sw bar-warn"></span>&ge;95%</span>
+    <span><span class="sw bar-bad"></span>&lt;95%</span>
+    <span><span class="sw bar-none"></span>No data</span>
+    <span style="margin-left:auto">90-day uptime</span>
+  </div>
+</section>
+
+<section id="open-section" hidden>
+  <h2 class="section-title">Open incidents</h2>
+  <div id="open-list"></div>
+  <p id="open-empty" class="muted" hidden>No open incidents.</p>
+</section>
+
+<section id="recent-section" hidden>
+  <h2 class="section-title">Past incidents <span class="muted" style="font-weight:400;font-size:13px">(last 7 days)</span></h2>
+  <div id="recent-list"></div>
+  <p id="recent-empty" class="muted" hidden>No incidents in the last 7 days.</p>
+</section>
+</main>
+<script type="module" src="/status.js"></script>
+</body>
+</html>

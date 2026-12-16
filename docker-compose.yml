@@ -1,0 +1,51 @@
+name: beacon
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://beacon:beacon@db:5432/beacon
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  WORKER_TICK_S: "5"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: beacon
+      POSTGRES_PASSWORD: beacon
+      POSTGRES_DB: beacon
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beacon"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build: ./api
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/healthz')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    build: ./api
+    command: ["python", "-m", "beacon.worker"]
+    environment: *app-env
+    depends_on:
+      api: { condition: service_healthy }  # api creates the tables first
+
+  web:
+    build: ./web
+    ports: ["${WEB_PORT:-8088}:80"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["${MAIL_PORT:-8025}:8025"]
+
+volumes:
+  pgdata:
